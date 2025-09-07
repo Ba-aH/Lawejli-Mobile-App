@@ -5,6 +5,55 @@ import 'dart:io';
 import 'package:http_parser/http_parser.dart';
 import 'package:flutter/foundation.dart';
 
+class QRCodeResponse {
+  final String qrCode; // Base64 encoded image
+  final String vCardData;
+  final BusinessCard card;
+
+  QRCodeResponse({
+    required this.qrCode,
+    required this.vCardData,
+    required this.card,
+  });
+
+  factory QRCodeResponse.fromJson(Map<String, dynamic> json) {
+    return QRCodeResponse(
+      qrCode: json['qr_code'],
+      vCardData: json['vcard_data'],
+      card: BusinessCard.fromJson(json['card']),
+    );
+  }
+}
+
+class ShareDataResponse {
+  final BusinessCard card;
+  final String shareText;
+  final String vCardData;
+  final String qrCodeUrl;
+  final String qrDownloadUrl;
+  final String vCardDownloadUrl;
+
+  ShareDataResponse({
+    required this.card,
+    required this.shareText,
+    required this.vCardData,
+    required this.qrCodeUrl,
+    required this.qrDownloadUrl,
+    required this.vCardDownloadUrl,
+  });
+
+  factory ShareDataResponse.fromJson(Map<String, dynamic> json) {
+    return ShareDataResponse(
+      card: BusinessCard.fromJson(json['card']),
+      shareText: json['share_text'],
+      vCardData: json['vcard_data'],
+      qrCodeUrl: json['qr_code_url'],
+      qrDownloadUrl: json['qr_download_url'],
+      vCardDownloadUrl: json['vcard_download_url'],
+    );
+  }
+}
+
 class ApiService {
   // Dynamic base URL based on platform
   static String get _baseUrl {
@@ -135,6 +184,100 @@ class ApiService {
       }
     } catch (e) {
       throw Exception('Delete error: ${e.toString()}');
+    }
+  }
+
+  // NEW: Generate QR Code
+  Future<QRCodeResponse> generateQRCode(int cardId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${_baseUrl}$cardId/qr/'),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 200) {
+        return QRCodeResponse.fromJson(json.decode(response.body));
+      } else {
+        throw _handleError(response);
+      }
+    } catch (e) {
+      throw Exception('QR Code generation error: ${e.toString()}');
+    }
+  }
+
+  // NEW: Get share data (includes QR, vCard, and share text)
+  Future<ShareDataResponse> getShareData(int cardId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${_baseUrl}$cardId/share/'),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 200) {
+        return ShareDataResponse.fromJson(json.decode(response.body));
+      } else {
+        throw _handleError(response);
+      }
+    } catch (e) {
+      throw Exception('Share data error: ${e.toString()}');
+    }
+  }
+
+  // NEW: Track card share
+  Future<void> trackCardShare(int cardId, {
+    String sharedVia = 'direct_link',
+    String shareSource = '',
+    String shareCampaign = '',
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${_baseUrl}$cardId/share/track/'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'shared_via': sharedVia,
+          'share_source': shareSource,
+          'share_campaign': shareCampaign,
+        }),
+      ).timeout(_timeout);
+
+      if (response.statusCode != 200) {
+        throw _handleError(response);
+      }
+    } catch (e) {
+      // Don't throw error for tracking - just log it
+      print('Share tracking error: ${e.toString()}');
+    }
+  }
+
+  // NEW: Download QR Code as PNG file
+  Future<Uint8List> downloadQRCode(int cardId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${_baseUrl}$cardId/qr/download/'),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 200) {
+        return response.bodyBytes;
+      } else {
+        throw _handleError(response);
+      }
+    } catch (e) {
+      throw Exception('QR download error: ${e.toString()}');
+    }
+  }
+
+  // NEW: Download vCard file
+  Future<String> downloadVCard(int cardId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${_baseUrl}$cardId/vcard/download/'),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 200) {
+        return response.body;
+      } else {
+        throw _handleError(response);
+      }
+    } catch (e) {
+      throw Exception('vCard download error: ${e.toString()}');
     }
   }
 

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Digital business card for {{ card.full_name }}">
+    <meta property="og:title" content="{{ card.full_name }} - {{ card.job_title }}">
+    <meta property="og:description" content="{{ card.bio|truncatechars:150 }}">
+    <meta property="og:type" content="profile">
+    <title>{{ card.full_name }} - Digital Business Card</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .card-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            max-width: 450px;
+            width: 100%;
+            overflow: hidden;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" fill-opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" fill-opacity="0.1"/><circle cx="50" cy="50" r="0.5" fill="white" fill-opacity="0.05"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 32px;
+            font-weight: bold;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .name {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .title {
+            font-size: 18px;
+            opacity: 0.95;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .company {
+            font-size: 16px;
+            opacity: 0.85;
+            font-weight: 400;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .contact-info {
+            margin-bottom: 30px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .contact-item:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .contact-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #667eea;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 16px;
+        }
+
+        .contact-content {
+            flex: 1;
+        }
+
+        .contact-label {
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .contact-value {
+            font-size: 15px;
+            color: #343a40;
+            font-weight: 500;
+        }
+
+        .bio-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #343a40;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title i {
+            margin-right: 10px;
+            color: #667eea;
+        }
+
+        .bio-text {
+            font-size: 15px;
+            color: #6c757d;
+            line-height: 1.7;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .action-btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .action-btn i {
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 12px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .powered-by {
+            margin-top: 10px;
+            opacity: 0.7;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            .card-container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .card-header {
+                padding: 30px 20px 20px;
+            }
+            
+            .card-body {
+                padding: 20px;
+            }
+            
+            .name {
+                font-size: 24px;
+            }
+            
+            .actions {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading animation for actions */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+            text-align: center;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="card-container">
+        <div class="card-header">
+            <div class="avatar">
+                {{ card.full_name.0|upper }}
+            </div>
+            <div class="name">{{ card.full_name }}</div>
+            <div class="title">{{ card.job_title }}</div>
+            <div class="company">{{ card.company }}</div>
+        </div>
+        
+        <div class="card-body">
+            <div class="contact-info">
+                <div class="contact-item" onclick="copyToClipboard('{{ card.email }}', 'Email')">
+                    <div class="contact-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="contact-content">
+                        <div class="contact-label">Email</div>
+                        <div class="contact-value">{{ card.email }}</div>
+                    </div>
+                </div>
+                
+                <div class="contact-item" onclick="copyToClipboard('{{ card.phone }}', 'Phone')">
+                    <div class="contact-icon">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="contact-content">
+                        <div class="contact-label">Phone</div>
+                        <div class="contact-value">{{ card.phone }}</div>
+                    </div>
+                </div>
+                
+                {% if card.website %}
+                <div class="contact-item" onclick="openLink('{{ card.website }}')">
+                    <div class="contact-icon">
+                        <i class="fas fa-globe"></i>
+                    </div>
+                    <div class="contact-content">
+                        <div class="contact-label">Website</div>
+                        <div class="contact-value">{{ card.website }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if card.address %}
+                <div class="contact-item" onclick="copyToClipboard('{{ card.address }}', 'Address')">
+                    <div class="contact-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div class="contact-content">
+                        <div class="contact-label">Address</div>
+                        <div class="contact-value">{{ card.address }}</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if card.bio %}
+            <div class="bio-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    About
+                </div>
+                <div class="bio-text">{{ card.bio }}</div>
+            </div>
+            {% endif %}
+            
+            <div class="actions">
+                <a href="mailto:{{ card.email }}" class="action-btn btn-primary">
+                    <i class="fas fa-envelope"></i>
+                    Send Email
+                </a>
+                <button onclick="downloadVCard()" class="action-btn btn-secondary">
+                    <i class="fas fa-download"></i>
+                    Save Contact
+                </button>
+            </div>
+            
+            <div id="success-message" class="success-message" style="display: none;"></div>
+        </div>
+        
+        <div class="footer">
+            <div>Scanned on {{ card.created_at|date:"M d, Y" }}</div>
+            <div class="powered-by">Powered by Digital Business Cards</div>
+        </div>
+    </div>
+
+    <script>
+        // Copy to clipboard functionality
+        function copyToClipboard(text, label) {
+            navigator.clipboard.writeText(text).then(function() {
+                showMessage(`${label} copied to clipboard!`);
+            }).catch(function(err) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showMessage(`${label} copied to clipboard!`);
+            });
+        }
+
+        // Open external links
+        function openLink(url) {
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+            }
+            window.open(url, '_blank');
+        }
+
+        // Show success message
+        function showMessage(message) {
+            const messageEl = document.getElementById('success-message');
+            messageEl.textContent = message;
+            messageEl.style.display = 'block';
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 3000);
+        }
+
+        // Download vCard
+        function downloadVCard() {
+            const vCardData = `{{ vcard_data|safe }}`;
+            const blob = new Blob([vCardData], { type: 'text/vcard;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '{{ card.full_name|slugify }}_contact.vcf';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showMessage('Contact file downloaded!');
+        }
+
+        // Add smooth animations on scroll
+        window.addEventListener('load', function() {
+            const cardContainer = document.querySelector('.card-container');
+            cardContainer.style.animation = 'slideUp 0.8s ease-out';
+        });
+
+        // Add click effects to contact items
+        document.querySelectorAll('.contact-item').forEach(item => {
+            item.addEventListener('click', function() {
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            });
+        });
+    </script>
+</body>
+</html>

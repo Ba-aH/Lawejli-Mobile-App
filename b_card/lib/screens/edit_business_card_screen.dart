@@ -114,7 +114,7 @@ class _EditBusinessCardScreenState extends State<EditBusinessCardScreen>
     final lowerUrl = url.toLowerCase();
     if (lowerUrl.contains('linkedin')) return 'LinkedIn';
     if (lowerUrl.contains('instagram')) return 'Instagram';
-    if (lowerUrl.contains('twitter')) return 'Twitter';
+    if (lowerUrl.contains('x')) return 'x';
     if (lowerUrl.contains('facebook')) return 'Facebook';
     if (lowerUrl.contains('youtube')) return 'YouTube';
     if (lowerUrl.contains('tiktok')) return 'TikTok';
@@ -856,8 +856,8 @@ class __SocialLinkDialogState extends State<_SocialLinkDialog> {
         return 'https://linkedin.com/in/username';
       case 'Instagram':
         return 'https://instagram.com/username';
-      case 'Twitter':
-        return 'https://twitter.com/username';
+      case 'x':
+        return 'https://x.com/username';
       case 'Facebook':
         return 'https://facebook.com/username';
       case 'YouTube':

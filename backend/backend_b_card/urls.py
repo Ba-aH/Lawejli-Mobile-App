@@ -17,8 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('cards/', include('card.urls')),
+    path('cards/', include('card.urls')),  # This includes all card routes under /cards/
 ]
