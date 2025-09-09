@@ -28,8 +28,7 @@ dependencies:
   # Sharing & QR Code
   share_plus: ^11.1.0
   qr_flutter: ^4.1.0
-  qr_code_scanner: ^1.0.1
-  mobile_scanner: ^3.5.7
+  mobile_scanner: ^3.5.7  # This is the one we'll keep for scanning QR codes
   
   # NFC
   flutter_nfc_kit: ^3.3.0
