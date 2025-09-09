@@ -539,58 +539,7 @@ class _CreateBusinessCardScreenState extends State<CreateBusinessCardScreen>
               ),
             ),
           ),
-          
-          // Preview of how links will be saved
-          if (_socialLinks.isNotEmpty) ...[
-            Container(
-              margin: EdgeInsets.only(left: 16, right: 16, bottom: 16),
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey[200]!),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.preview, color: Colors.grey[600], size: 16),
-                      SizedBox(width: 6),
-                      Text(
-                        'Website field preview:',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    _formatSocialLinksForWebsite(),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey[700],
-                      fontFamily: 'monospace',
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    'Links are separated by commas',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey[500],
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    
         ],
       ),
     );

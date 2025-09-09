@@ -42,7 +42,7 @@ class _EditBusinessCardScreenState extends State<EditBusinessCardScreen>
   final List<SocialPlatform> _availablePlatforms = [
     SocialPlatform('LinkedIn', FontAwesomeIcons.linkedin, Colors.blue[700]!),
     SocialPlatform('Instagram', FontAwesomeIcons.instagram, Colors.purple),
-    SocialPlatform('X', FontAwesomeIcons.xTwitter, Colors.black),
+    SocialPlatform('x', FontAwesomeIcons.xTwitter, Colors.black),
     SocialPlatform('Facebook', FontAwesomeIcons.facebook, Colors.blue[800]!),
     SocialPlatform('YouTube', FontAwesomeIcons.youtube, Colors.red),
     SocialPlatform('TikTok', FontAwesomeIcons.tiktok, Colors.black),
@@ -114,7 +114,7 @@ class _EditBusinessCardScreenState extends State<EditBusinessCardScreen>
     final lowerUrl = url.toLowerCase();
     if (lowerUrl.contains('linkedin')) return 'LinkedIn';
     if (lowerUrl.contains('instagram')) return 'Instagram';
-    if (lowerUrl.contains('x')) return 'x';
+    if (lowerUrl.contains('X')) return 'X';
     if (lowerUrl.contains('facebook')) return 'Facebook';
     if (lowerUrl.contains('youtube')) return 'YouTube';
     if (lowerUrl.contains('tiktok')) return 'TikTok';

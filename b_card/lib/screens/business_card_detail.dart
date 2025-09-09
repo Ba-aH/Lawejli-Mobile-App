@@ -9,25 +9,22 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:flutter/services.dart';
-import '../widgets/business_card_share.dart';
-
-
+import '../screens/qr_scanner_screen.dart';
+import 'scanned_card_display_screen.dart';
 
 class BusinessCardDetailScreen extends StatefulWidget {
   final BusinessCard businessCard;
-  final Function(BusinessCard)? onCardUpdated; // Add this property
+  final Function(BusinessCard)? onCardUpdated;
 
   const BusinessCardDetailScreen({
     Key? key, 
     required this.businessCard,
-    this.onCardUpdated, // This parameter
+    this.onCardUpdated,
   }) : super(key: key);
 
   @override
   _BusinessCardDetailScreenState createState() => _BusinessCardDetailScreenState();
 }
-
 
 class _BusinessCardDetailScreenState extends State<BusinessCardDetailScreen>
     with TickerProviderStateMixin {
@@ -39,12 +36,12 @@ class _BusinessCardDetailScreenState extends State<BusinessCardDetailScreen>
   
   bool _isCardFlipped = false;
   List<String> _socialLinks = [];
+  String? scannedData;
 
   @override
   void initState() {
     super.initState();
     
-    // Parse social links from website field
     _parseSocialLinks();
     
     _animationController = AnimationController(
@@ -80,13 +77,13 @@ class _BusinessCardDetailScreenState extends State<BusinessCardDetailScreen>
   }
 
   void _parseSocialLinks() {
-  if (widget.businessCard.website.isNotEmpty) {
-    _socialLinks = widget.businessCard.website.split(',')
-        .where((link) => link.trim().isNotEmpty)
-        .map((link) => link.trim())
-        .toList();
+    if (widget.businessCard.website.isNotEmpty) {
+      _socialLinks = widget.businessCard.website.split(',')
+          .where((link) => link.trim().isNotEmpty)
+          .map((link) => link.trim())
+          .toList();
+    }
   }
-}
 
   void _flipCard() {
     if (_isCardFlipped) {
@@ -99,307 +96,289 @@ class _BusinessCardDetailScreenState extends State<BusinessCardDetailScreen>
     });
   }
 
-  // Complete replacement for your _launchUrl method
-Future<void> _launchUrl(String url) async {
-  try {
-    print('Attempting to launch URL: $url');
-    
-    final Uri uri;
-    
-    // Handle different URL types with specific Android handling
-    if (url.startsWith('mailto:')) {
-      final email = url.replaceFirst('mailto:', '');
-      uri = Uri(
-        scheme: 'mailto',
-        path: email,
-        query: _encodeQueryParameters(<String, String>{
-          'subject': 'Contact from ${widget.businessCard.fullName}',
-          'body': 'Hello ${widget.businessCard.fullName},\n\nI got your contact information from your business card.\n\nBest regards,',
-        }),
-      );
-    } else if (url.startsWith('tel:')) {
-      uri = Uri.parse(url);
-    } else if (url.startsWith('sms:')) {
-      uri = Uri.parse(url);
-    } else {
-      // Handle web URLs with better Android compatibility
-      String formattedUrl = url.trim();
-      
-      // Clean up common URL issues
-      if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
-        formattedUrl = formattedUrl.replaceAll(RegExp(r'^/+'), '');
-        formattedUrl = 'https://$formattedUrl';
-      }
-      
-      uri = Uri.parse(formattedUrl);
-      print('Formatted URI: $uri');
-    }
-
-    // First attempt: Try with platformNonSpecific mode (works better on some Android devices)
-    bool launched = false;
-    
+  Future<void> _launchUrl(String url) async {
     try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.platformDefault, // Changed from externalApplication
+      print('Attempting to launch URL: $url');
+      
+      final Uri uri;
+      
+      if (url.startsWith('mailto:')) {
+        final email = url.replaceFirst('mailto:', '');
+        uri = Uri(
+          scheme: 'mailto',
+          path: email,
+          query: _encodeQueryParameters(<String, String>{
+            'subject': 'Contact from ${widget.businessCard.fullName}',
+            'body': 'Hello ${widget.businessCard.fullName},\n\nI got your contact information from your business card.\n\nBest regards,',
+          }),
         );
-        launched = true;
-        print('Successfully launched with platformDefault mode');
+      } else if (url.startsWith('tel:')) {
+        uri = Uri.parse(url);
+      } else if (url.startsWith('sms:')) {
+        uri = Uri.parse(url);
+      } else {
+        String formattedUrl = url.trim();
+        
+        if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
+          formattedUrl = formattedUrl.replaceAll(RegExp(r'^/+'), '');
+          formattedUrl = 'https://$formattedUrl';
+        }
+        
+        uri = Uri.parse(formattedUrl);
+        print('Formatted URI: $uri');
       }
-    } catch (e) {
-      print('Platform default failed: $e');
-    }
 
-    // Second attempt: Try with external application mode
-    if (!launched) {
+      bool launched = false;
+      
       try {
         if (await canLaunchUrl(uri)) {
           await launchUrl(
             uri,
-            mode: LaunchMode.externalApplication,
+            mode: LaunchMode.platformDefault,
           );
           launched = true;
-          print('Successfully launched with externalApplication mode');
+          print('Successfully launched with platformDefault mode');
         }
       } catch (e) {
-        print('External application failed: $e');
+        print('Platform default failed: $e');
       }
-    }
 
-    // Third attempt: Try with external non-browser mode
-    if (!launched && !url.startsWith('mailto:') && !url.startsWith('tel:') && !url.startsWith('sms:')) {
-      try {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalNonBrowserApplication,
-        );
-        launched = true;
-        print('Successfully launched with externalNonBrowserApplication mode');
-      } catch (e) {
-        print('External non-browser failed: $e');
+      if (!launched) {
+        try {
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(
+              uri,
+              mode: LaunchMode.externalApplication,
+            );
+            launched = true;
+            print('Successfully launched with externalApplication mode');
+          }
+        } catch (e) {
+          print('External application failed: $e');
+        }
       }
-    }
 
-    // Handle specific fallbacks
-    if (!launched) {
+      if (!launched && !url.startsWith('mailto:') && !url.startsWith('tel:') && !url.startsWith('sms:')) {
+        try {
+          await launchUrl(
+            uri,
+            mode: LaunchMode.externalNonBrowserApplication,
+          );
+          launched = true;
+          print('Successfully launched with externalNonBrowserApplication mode');
+        } catch (e) {
+          print('External non-browser failed: $e');
+        }
+      }
+
+      if (!launched) {
+        if (url.startsWith('mailto:')) {
+          await _handleEmailFallback(uri.path);
+        } else {
+          await _handleWebUrlFallback(url);
+        }
+      }
+
+    } catch (e) {
+      print('Error in _launchUrl: $e');
+      
       if (url.startsWith('mailto:')) {
-        await _handleEmailFallback(uri.path);
+        await _handleEmailFallback(url.replaceFirst('mailto:', ''));
       } else {
         await _handleWebUrlFallback(url);
       }
     }
+  }
 
-  } catch (e) {
-    print('Error in _launchUrl: $e');
+  Future<void> _handleEmailFallback(String email) async {
+    print('Handling email fallback for: $email');
     
-    // Specific error handling
-    if (url.startsWith('mailto:')) {
-      await _handleEmailFallback(url.replaceFirst('mailto:', ''));
-    } else {
-      await _handleWebUrlFallback(url);
+    try {
+      final Uri gmailUri = Uri.parse('googlegmail://co?to=$email');
+      if (await canLaunchUrl(gmailUri)) {
+        await launchUrl(gmailUri, mode: LaunchMode.externalApplication);
+        return;
+      }
+    } catch (e) {
+      print('Gmail fallback failed: $e');
     }
-  }
-}
 
-// Enhanced email fallback handling
-Future<void> _handleEmailFallback(String email) async {
-  print('Handling email fallback for: $email');
-  
-  // Try Gmail app
-  try {
-    final Uri gmailUri = Uri.parse('googlegmail://co?to=$email');
-    if (await canLaunchUrl(gmailUri)) {
-      await launchUrl(gmailUri, mode: LaunchMode.externalApplication);
-      return;
+    try {
+      final Uri emailIntent = Uri.parse('android.intent.action.SENDTO:mailto:$email');
+      if (await canLaunchUrl(emailIntent)) {
+        await launchUrl(emailIntent, mode: LaunchMode.externalApplication);
+        return;
+      }
+    } catch (e) {
+      print('Email intent fallback failed: $e');
     }
-  } catch (e) {
-    print('Gmail fallback failed: $e');
-  }
 
-  // Try generic email intent
-  try {
-    final Uri emailIntent = Uri.parse('android.intent.action.SENDTO:mailto:$email');
-    if (await canLaunchUrl(emailIntent)) {
-      await launchUrl(emailIntent, mode: LaunchMode.externalApplication);
-      return;
-    }
-  } catch (e) {
-    print('Email intent fallback failed: $e');
+    _showEmailOptionsDialog(email);
   }
 
-  // Show options dialog
-  _showEmailOptionsDialog(email);
-}
+  Future<void> _handleWebUrlFallback(String url) async {
+    print('Handling web URL fallback for: $url');
+    _showWebUrlFallbackDialog(url, 'Website');
+  }
 
-
-
-// Generic web URL fallback
-Future<void> _handleWebUrlFallback(String url) async {
-  print('Handling web URL fallback for: $url');
-  _showWebUrlFallbackDialog(url, 'Website');
-}
-
-// Show web URL fallback dialog
-void _showWebUrlFallbackDialog(String url, String type) {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.language, color: Colors.orange),
-            SizedBox(width: 12),
-            Text('Open $type'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Unable to open the link automatically.'),
-            SizedBox(height: 16),
-            Container(
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.orange.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.link, color: Colors.orange, size: 16),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: SelectableText(
-                      url,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: Colors.orange[700],
-                        fontSize: 12,
+  void _showWebUrlFallbackDialog(String url, String type) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.language, color: Colors.orange),
+              SizedBox(width: 12),
+              Text('Open $type'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Unable to open the link automatically.'),
+              SizedBox(height: 16),
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.link, color: Colors.orange, size: 16),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: SelectableText(
+                        url,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: Colors.orange[700],
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              SizedBox(height: 12),
+              Text(
+                'You can copy the link and paste it in your browser.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Close'),
             ),
-            SizedBox(height: 12),
-            Text(
-              'You can copy the link and paste it in your browser.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
+            ElevatedButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: url));
+                Navigator.pop(context);
+                _showSnackBar('Link copied to clipboard', Colors.green);
+              },
+              icon: Icon(Icons.copy, size: 16),
+              label: Text('Copy Link'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                foregroundColor: Colors.white,
               ),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Close'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: url));
-              Navigator.pop(context);
-              _showSnackBar('Link copied to clipboard', Colors.green);
-            },
-            icon: Icon(Icons.copy, size: 16),
-            label: Text('Copy Link'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange,
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
-// Show dialog with email options when no email app is found
-void _showEmailOptionsDialog(String email) {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.email_outlined, color: Colors.blue),
-            SizedBox(width: 12),
-            Text('Send Email'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('No email app found on your device.'),
-            SizedBox(height: 16),
-            Container(
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.email, color: Colors.blue, size: 16),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: SelectableText(
-                      email,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: Colors.blue[700],
+  void _showEmailOptionsDialog(String email) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.email_outlined, color: Colors.blue),
+              SizedBox(width: 12),
+              Text('Send Email'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('No email app found on your device.'),
+              SizedBox(height: 16),
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.email, color: Colors.blue, size: 16),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: SelectableText(
+                        email,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: Colors.blue[700],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              SizedBox(height: 12),
+              Text(
+                'You can copy the email address and use it in your preferred email app.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Close'),
             ),
-            SizedBox(height: 12),
-            Text(
-              'You can copy the email address and use it in your preferred email app.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
+            ElevatedButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: email));
+                Navigator.pop(context);
+                _showSnackBar('Email address copied to clipboard', Colors.green);
+              },
+              icon: Icon(Icons.copy, size: 16),
+              label: Text('Copy Email'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
               ),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Close'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: email));
-              Navigator.pop(context);
-              _showSnackBar('Email address copied to clipboard', Colors.green);
-            },
-            icon: Icon(Icons.copy, size: 16),
-            label: Text('Copy Email'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
-// Helper method for encoding query parameters
-String? _encodeQueryParameters(Map<String, String> params) {
-  return params.entries
-      .map((MapEntry<String, String> e) =>
-          '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
-      .join('&');
-}
+  String? _encodeQueryParameters(Map<String, String> params) {
+    return params.entries
+        .map((MapEntry<String, String> e) =>
+            '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+        .join('&');
+  }
+
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
     _showSnackBar('$label copied to clipboard', Colors.green);
@@ -417,39 +396,35 @@ String? _encodeQueryParameters(Map<String, String> params) {
   }
 
   Future<void> _editBusinessCard() async {
-  final result = await Navigator.push<BusinessCard>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => EditBusinessCardScreen(
-        businessCard: widget.businessCard,
-        onUpdate: (updatedCard) async {
-          return updatedCard;
-        },
-      ),
-    ),
-  );
-
-  if (result != null) {
-    // Create a new instance of the widget with updated data
-    // This will force a complete rebuild
-    Navigator.pushReplacement(
+    final result = await Navigator.push<BusinessCard>(
       context,
       MaterialPageRoute(
-        builder: (context) => BusinessCardDetailScreen(
-          businessCard: result,
-          onCardUpdated: widget.onCardUpdated,
+        builder: (context) => EditBusinessCardScreen(
+          businessCard: widget.businessCard,
+          onUpdate: (updatedCard) async {
+            return updatedCard;
+          },
         ),
       ),
     );
-    
-    _showSnackBar('Business card updated successfully!', Colors.green);
-  }
-}
 
-  // Add delete method
+    if (result != null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BusinessCardDetailScreen(
+            businessCard: result,
+            onCardUpdated: widget.onCardUpdated,
+          ),
+        ),
+      );
+      
+      _showSnackBar('Business card updated successfully!', Colors.green);
+    }
+  }
+
   Future<void> _deleteBusinessCard() async {
     try {
-      // Show loading
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -468,22 +443,17 @@ String? _encodeQueryParameters(Map<String, String> params) {
       // Call your API service to delete the card
       // await ApiService().deleteBusinessCard(widget.businessCard.id.toString());
 
-      // Close loading dialog
       Navigator.pop(context);
       
-      // Show success and go back
       _showSnackBar('Business card deleted successfully', Colors.green);
-      Navigator.pop(context); // Go back to previous screen
+      Navigator.pop(context);
     } catch (e) {
-      // Close loading dialog
       Navigator.pop(context);
       
-      // Show error
       _showSnackBar('Failed to delete business card: $e', Colors.red);
     }
   }
 
-  // Add delete confirmation method
   void _confirmDeleteCard() {
     showDialog(
       context: context,
@@ -547,6 +517,223 @@ String? _encodeQueryParameters(Map<String, String> params) {
     );
   }
 
+  void _shareBusinessCard() {
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Share Business Card',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: 20),
+            ListTile(
+              leading: Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.purple[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.qr_code, color: Colors.purple[600]),
+              ),
+              title: Text(
+                'QR Code',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: Text('Share as a QR code for quick scanning'),
+              onTap: () {
+                Navigator.pop(context);
+                _showQRCode();
+              },
+            ),
+            ListTile(
+              leading: Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.blue[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.share, color: Colors.blue[600]),
+              ),
+              title: Text(
+                'Share as Text',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: Text('Share via messaging or social apps'),
+              onTap: () {
+                Navigator.pop(context);
+                _shareAsText();
+              },
+            ),
+            ListTile(
+              leading: Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.green[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.contact_page, color: Colors.green[600]),
+              ),
+              title: Text(
+                'vCard File',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: Text('Share as a contact file'),
+              onTap: () {
+                Navigator.pop(context);
+                _shareVCard();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQRCode() {
+    final vCardData = _generateVCard();
+    
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.qr_code, color: Colors.purple),
+              SizedBox(width: 12),
+              Text('QR Code'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Scan this QR code to get my contact information',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+              SizedBox(height: 20),
+              Container(
+                padding: EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: QrImageView(
+                  data: vCardData,
+                  version: QrVersions.auto,
+                  size: 200.0,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Close'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Share.share(
+                  vCardData,
+                  subject: '${widget.businessCard.fullName} - Contact QR Code'
+                );
+              },
+              icon: Icon(Icons.share, size: 16),
+              label: Text('Share QR'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.purple,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _shareAsText() {
+    final shareText = '''
+${widget.businessCard.fullName}
+${widget.businessCard.jobTitle} at ${widget.businessCard.company}
+
+📧 ${widget.businessCard.email}
+📱 ${widget.businessCard.phone}
+🌐 ${widget.businessCard.website}
+📍 ${widget.businessCard.address}
+
+${widget.businessCard.bio}
+
+---
+Shared via Digital Business Card
+    ''';
+    
+    Share.share(
+      shareText,
+      subject: '${widget.businessCard.fullName} - Business Card',
+    );
+  }
+
+  void _shareVCard() async {
+    final vCardData = _generateVCard();
+    final fileName = '${widget.businessCard.fullName.replaceAll(' ', '_')}_contact.vcf';
+    
+    try {
+      await Share.shareXFiles([
+        XFile.fromData(
+          Uint8List.fromList(vCardData.codeUnits),
+          name: fileName,
+          mimeType: 'text/vcard',
+        ),
+      ], text: 'Contact: ${widget.businessCard.fullName}');
+    } catch (e) {
+      _showSnackBar('Failed to create vCard: $e', Colors.red);
+    }
+  }
+
+  String _generateVCard() {
+    return '''BEGIN:VCARD
+VERSION:3.0
+FN:${widget.businessCard.fullName}
+ORG:${widget.businessCard.company}
+TITLE:${widget.businessCard.jobTitle}
+TEL:${widget.businessCard.phone}
+EMAIL:${widget.businessCard.email}
+URL:${widget.businessCard.website}
+ADR:;;${widget.businessCard.address};;;;
+NOTE:${widget.businessCard.bio}
+END:VCARD''';
+  }
+
   void _showMoreOptions() {
     showModalBottomSheet(
       context: context,
@@ -590,38 +777,19 @@ String? _encodeQueryParameters(Map<String, String> params) {
               leading: Container(
                 padding: EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.purple[50],
+                  color: Colors.orange[50],
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(Icons.qr_code, color: Colors.purple[600]),
+                child: Icon(Icons.qr_code_scanner, color: Colors.orange[600]),
               ),
               title: Text(
-                'Generate QR Code',
+                'Scan QR Code',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
-              subtitle: Text('Create a QR code for easy sharing'),
+              subtitle: Text('Scan another business card'),
               onTap: () {
                 Navigator.pop(context);
-                _showQRCode();
-              },
-            ),
-            ListTile(
-              leading: Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.download, color: Colors.green[600]),
-              ),
-              title: Text(
-                'Export as vCard',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Text('Download as a contact file'),
-              onTap: () {
-                Navigator.pop(context);
-                _showSnackBar('vCard export would happen here', Colors.green);
+                _startScan();
               },
             ),
             Divider(height: 40),
@@ -651,6 +819,30 @@ String? _encodeQueryParameters(Map<String, String> params) {
         ),
       ),
     );
+  }
+
+  Future<void> _startScan() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const QRScannerScreen()),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        scannedData = result;
+      });
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ScannedCardDisplayScreen(
+            businessCard: result,
+            sourceQR: scannedData!,
+            scannedData: scannedData!,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -776,7 +968,6 @@ String? _encodeQueryParameters(Map<String, String> params) {
       ),
       child: Stack(
         children: [
-          // Background pattern
           Positioned.fill(
             child: CustomPaint(
               painter: CardPatternPainter(),
@@ -812,15 +1003,29 @@ String? _encodeQueryParameters(Map<String, String> params) {
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'PROFESSIONAL',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 1,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.touch_app,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Tap to flip',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -834,7 +1039,6 @@ String? _encodeQueryParameters(Map<String, String> params) {
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
                       ),
                     ),
                     SizedBox(height: 4),
@@ -852,30 +1056,6 @@ String? _encodeQueryParameters(Map<String, String> params) {
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.8),
                         fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.email_outlined, color: Colors.white70, size: 16),
-                        SizedBox(width: 6),
-                        Text(
-                          widget.businessCard.email,
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Tap to flip',
-                      style: TextStyle(
-                        color: Colors.white60,
-                        fontSize: 10,
-                        fontStyle: FontStyle.italic,
                       ),
                     ),
                   ],
@@ -899,8 +1079,8 @@ String? _encodeQueryParameters(Map<String, String> params) {
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
             colors: [
-              Colors.teal[400]!,
-              Colors.green[600]!,
+              Colors.blue[600]!,
+              Colors.deepPurple[400]!,
             ],
           ),
           boxShadow: [
@@ -915,64 +1095,70 @@ String? _encodeQueryParameters(Map<String, String> params) {
           padding: EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(Icons.phone, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
                   Text(
-                    widget.businessCard.phone,
+                    'Contact Info',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ],
-              ),
-              SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.location_on, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.businessCard.address,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        height: 1.4,
-                      ),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.contact_page,
+                      color: Colors.white,
+                      size: 16,
                     ),
                   ),
                 ],
               ),
               SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  widget.businessCard.bio,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              _buildBackCardInfo(Icons.email, widget.businessCard.email),
+              SizedBox(height: 12),
+              _buildBackCardInfo(Icons.phone, widget.businessCard.phone),
+              SizedBox(height: 12),
+              _buildBackCardInfo(Icons.language, widget.businessCard.website),
+              SizedBox(height: 12),
+              _buildBackCardInfo(Icons.location_on, widget.businessCard.address),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBackCardInfo(IconData icon, String text) {
+    if (text.isEmpty) return SizedBox.shrink();
+    
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: Colors.white.withOpacity(0.8),
+          size: 16,
+        ),
+        SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.9),
+              fontSize: 13,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1045,7 +1231,7 @@ String? _encodeQueryParameters(Map<String, String> params) {
     );
   }
 
-  Widget _buildDetailsSections() {
+ Widget _buildDetailsSections() {
     return Container(
       margin: EdgeInsets.all(20),
       child: Column(
@@ -1206,6 +1392,8 @@ String? _encodeQueryParameters(Map<String, String> params) {
     );
   }
 
+
+
   Widget _buildSocialLinksSection() {
     if (_socialLinks.isEmpty) return SizedBox.shrink();
 
@@ -1275,8 +1463,7 @@ String? _encodeQueryParameters(Map<String, String> params) {
       ),
     );
   }
-
-  Widget _buildSocialLinkTile(String link) {
+Widget _buildSocialLinkTile(String link) {
     final platform = _detectPlatform(link);
     return InkWell(
       onTap: () => _launchUrl(link),
@@ -1341,7 +1528,7 @@ String? _encodeQueryParameters(Map<String, String> params) {
     );
   }
 
-  Map<String, dynamic> _detectPlatform(String url) {
+ Map<String, dynamic> _detectPlatform(String url) {
   final lowerUrl = url.toLowerCase();
   
   if (lowerUrl.contains('linkedin')) {
@@ -1365,400 +1552,108 @@ String? _encodeQueryParameters(Map<String, String> params) {
 
   Widget _buildActionButtons() {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-      child: Column(
+      margin: EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
         children: [
-          Container(
-            width: double.infinity,
-            height: 55,
+          Expanded(
             child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const DemoCardState(),
-                  ),
-                );
-              },
-              icon: Icon(Icons.credit_card, color: Colors.white),
-              label: Text(
-                'VIEW CARD DEMO',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  letterSpacing: 0.5,
-                ),
-              ),
+              onPressed: () => _addToContacts(),
+              icon: Icon(Icons.person_add_outlined, size: 20),
+              label: Text('Add to Contacts'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurpleAccent,
+                backgroundColor: Colors.blue[600],
                 foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                elevation: 4,
+                elevation: 2,
               ),
             ),
           ),
-          SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _saveToContacts(),
-                  icon: Icon(Icons.person_add_outlined),
-                  label: Text('Save Contact'),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+          SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _shareBusinessCard(),
+              icon: Icon(Icons.share_outlined, size: 20),
+              label: Text('Share Card'),
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
+                side: BorderSide(color: Colors.blue[600]!),
+                foregroundColor: Colors.blue[600],
               ),
-              SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _shareBusinessCard(),
-                  icon: Icon(Icons.share_outlined),
-                  label: Text('Share Card'),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 
+ 
 
-Future<void> _saveToContacts() async {
-  print('🔵 Starting _saveToContacts()');
-  
-  try {
-    // Step 1: Check permission
-    print('🔵 Requesting contacts permission...');
-    bool hasPermission = await FlutterContacts.requestPermission(readonly: false);
-    print('🔵 Permission granted: $hasPermission');
-    
-    if (!hasPermission) {
-      print('🔴 Permission denied');
+  Future<void> _addToContacts() async {
+    final permission = await Permission.contacts.request();
+    if (!permission.isGranted) {
       _showSnackBar('Contacts permission denied', Colors.red);
       return;
     }
 
-    // Step 2: Show confirmation dialog
-    print('🔵 Showing confirmation dialog...');
-    final shouldSave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Save to Contacts'),
-        content: Text('Do you want to save ${widget.businessCard.fullName} to your contacts?'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              print('🔵 User cancelled');
-              Navigator.pop(context, false);
-            },
-            child: Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              print('🔵 User confirmed save');
-              Navigator.pop(context, true);
-            },
-            child: Text('Save'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green,
-            ),
-          ),
-        ],
-      ),
-    );
+    try {
+      final contact = Contact()
+        ..name.first = widget.businessCard.fullName.split(' ').first
+        ..name.last = widget.businessCard.fullName.split(' ').length > 1 
+            ? widget.businessCard.fullName.split(' ').last 
+            : ''
+        ..phones = [Phone(widget.businessCard.phone)]
+        ..emails = [Email(widget.businessCard.email)]
+        ..organizations = [Organization(company: widget.businessCard.company, title: widget.businessCard.jobTitle)]
+        ..addresses = [Address(widget.businessCard.address)]
+        ..websites = widget.businessCard.website.isNotEmpty ? [Website(widget.businessCard.website)] : []
+        ..notes = [Note(widget.businessCard.bio)];
 
-    print('🔵 Should save: $shouldSave');
-    if (shouldSave != true) {
-      print('🔵 Save cancelled by user');
-      return;
+      await FlutterContacts.insertContact(contact);
+      _showSnackBar('Contact saved successfully!', Colors.green);
+    } catch (e) {
+      _showSnackBar('Failed to save contact: $e', Colors.red);
     }
-
-    // Step 3: Show loading dialog
-    print('🔵 Showing loading dialog...');
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Saving contact...'),
-          ],
-        ),
-      ),
-    );
-
-    // Step 4: Create contact
-    print('🔵 Creating contact object...');
-    final contact = Contact(
-      name: Name(
-        first: _extractFirstName(widget.businessCard.fullName),
-        last: _extractLastName(widget.businessCard.fullName),
-      ),
-      organizations: widget.businessCard.company?.isNotEmpty == true || 
-                    widget.businessCard.jobTitle?.isNotEmpty == true
-        ? [Organization(
-            company: widget.businessCard.company ?? '',
-            title: widget.businessCard.jobTitle ?? '',
-          )]
-        : [],
-      emails: widget.businessCard.email?.isNotEmpty == true
-        ? [Email(widget.businessCard.email!, label: EmailLabel.work)]
-        : [],
-      phones: widget.businessCard.phone?.isNotEmpty == true
-        ? [Phone(widget.businessCard.phone!, label: PhoneLabel.work)]
-        : [],
-    );
-    
-    print('🔵 Contact created:');
-    print('   Name: ${contact.name.first} ${contact.name.last}');
-    print('   Email: ${contact.emails.isNotEmpty ? contact.emails.first.address : 'none'}');
-    print('   Phone: ${contact.phones.isNotEmpty ? contact.phones.first.number : 'none'}');
-
-    // Step 5: Save the contact
-    print('🔵 Attempting to save contact...');
-    final savedContact = await FlutterContacts.insertContact(contact);
-    print('🔵 Contact saved successfully! ID: ${savedContact.id}');
-
-    // Step 6: Verify the contact was saved
-    print('🔵 Verifying contact was saved...');
-    final allContacts = await FlutterContacts.getContacts(withProperties: true);
-    final foundContact = allContacts.where((c) => 
-      c.name.first == contact.name.first && 
-      c.name.last == contact.name.last
-    ).toList();
-    print('🔵 Found ${foundContact.length} matching contacts');
-
-    // Close loading dialog
-    Navigator.pop(context);
-    
-    // Show success message
-    _showSnackBar('Contact saved successfully! Check your Contacts app.', Colors.green);
-    print('🔵 Success message shown');
-
-  } catch (e, stackTrace) {
-    print('🔴 Error in _saveToContacts(): $e');
-    print('🔴 Stack trace: $stackTrace');
-    
-    // Close loading dialog if it's open
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    }
-    
-    _showSnackBar('Error saving contact: $e', Colors.red);
   }
 }
-
-// Also add these helper methods if you don't have them:
-String _extractFirstName(String fullName) {
-  final parts = fullName.trim().split(' ');
-  return parts.isNotEmpty ? parts.first : '';
-}
-
-String _extractLastName(String fullName) {
-  final parts = fullName.trim().split(' ');
-  return parts.length > 1 ? parts.skip(1).join(' ') : '';
-}
-
-Future<void> _showOpenSettingsDialog() async {
-  return showDialog<void>(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text('Permission Required'),
-        content: Text(
-          'Contacts permission has been permanently denied. Please enable it in Settings to save contacts.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await openAppSettings();
-            },
-            child: Text('Open Settings'),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-
-  void _shareBusinessCard() {
-  showModalBottomSheet(
-    context: context,
-    builder: (BuildContext context) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Share Business Card',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 20),
-            
-            ListTile(
-              leading: const Icon(Icons.share, color: Colors.blue),
-              title: const Text('Share via Apps'),
-              subtitle: const Text('WhatsApp, SMS, Email, etc.'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareViaApps();
-              },
-            ),
-            
-            ListTile(
-              leading: const Icon(Icons.qr_code, color: Colors.green),
-              title: const Text('Show QR Code'),
-              subtitle: const Text('Let others scan your card'),
-              onTap: () {
-                Navigator.pop(context);
-                _showQRCode();
-              },
-            ),
-            
-            ListTile(
-              leading: const Icon(Icons.contact_page, color: Colors.purple),
-              title: const Text('Save as Contact'),
-              subtitle: const Text('Download vCard file'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareVCard();
-              },
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-void _shareViaApps() {
-  final shareText = '''
-${widget.businessCard.fullName}
-${widget.businessCard.jobTitle} at ${widget.businessCard.company}
-
-📧 ${widget.businessCard.email}
-📱 ${widget.businessCard.phone}
-🌐 ${widget.businessCard.website}
-📍 ${widget.businessCard.address}
-
-${widget.businessCard.bio}
-
----
-Shared via Digital Business Card
-  ''';
-  
-  Share.share(
-    shareText,
-    subject: '${widget.businessCard.fullName} - Business Card',
-  );
-}
-
-void _showQRCode() {
-  final vCardData = _generateVCard();
-  
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: const Text('Scan QR Code'),
-        content: SizedBox(
-          width: 200,
-          height: 200,
-          child: QrImageView(
-            data: vCardData,
-            version: QrVersions.auto,
-            size: 200.0,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Share.share(vCardData, subject: '${widget.businessCard.fullName} - Contact QR Code');
-            },
-            child: const Text('Share QR'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-void _shareVCard() async {
-  final vCardData = _generateVCard();
-  final fileName = '${widget.businessCard.fullName.replaceAll(' ', '_')}_contact.vcf';
-  
-  try {
-    await Share.shareXFiles([
-      XFile.fromData(
-        Uint8List.fromList(vCardData.codeUnits),
-        name: fileName,
-        mimeType: 'text/vcard',
-      ),
-    ], text: 'Contact: ${widget.businessCard.fullName}');
-  } catch (e) {
-    _showSnackBar('Failed to create vCard: $e', Colors.red);
-  }
-}
-
-String _generateVCard() {
-  return '''BEGIN:VCARD
-VERSION:3.0
-FN:${widget.businessCard.fullName}
-ORG:${widget.businessCard.company}
-TITLE:${widget.businessCard.jobTitle}
-TEL:${widget.businessCard.phone}
-EMAIL:${widget.businessCard.email}
-URL:${widget.businessCard.website}
-ADR:;;${widget.businessCard.address};;;;
-NOTE:${widget.businessCard.bio}
-END:VCARD''';
-}
-}
-
+// Custom painter for card pattern
 class CardPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.white.withOpacity(0.1)
-      ..strokeWidth = 1;
+      ..style = PaintingStyle.fill;
 
-    for (int i = 0; i < size.width; i += 30) {
-      for (int j = 0; j < size.height; j += 30) {
-        canvas.drawCircle(Offset(i.toDouble(), j.toDouble()), 1, paint);
-      }
-    }
+    // Draw some decorative circles
+    canvas.drawCircle(
+      Offset(size.width * 0.8, size.height * 0.2),
+      40,
+      paint,
+    );
+    
+    canvas.drawCircle(
+      Offset(size.width * 0.9, size.height * 0.7),
+      25,
+      paint,
+    );
+
+    // Draw some lines
+    final linePaint = Paint()
+      ..color = Colors.white.withOpacity(0.08)
+      ..strokeWidth = 2;
+
+    canvas.drawLine(
+      Offset(size.width * 0.7, 0),
+      Offset(size.width, size.height * 0.3),
+      linePaint,
+    );
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-  
 }
