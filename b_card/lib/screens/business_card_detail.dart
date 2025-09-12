@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../screens/qr_scanner_screen.dart';
 import 'scanned_card_display_screen.dart';
+import 'dart:typed_data';
 
 class BusinessCardDetailScreen extends StatefulWidget {
   final BusinessCard businessCard;
@@ -518,168 +519,447 @@ class _BusinessCardDetailScreenState extends State<BusinessCardDetailScreen>
   }
 
   void _shareBusinessCard() {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: EdgeInsets.symmetric(vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
+  showModalBottomSheet(
+    context: context,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (context) => Container(
+      padding: EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          SizedBox(height: 20),
+          Text(
+            'Share Business Card',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 20),
+          ListTile(
+            leading: Container(
+              padding: EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
+                color: Colors.purple[50],
+                borderRadius: BorderRadius.circular(8),
               ),
+              child: Icon(Icons.qr_code, color: Colors.purple[600]),
             ),
-            SizedBox(height: 20),
-            Text(
-              'Share Business Card',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+            title: Text(
+              'QR Code (Compact)',
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
-            SizedBox(height: 20),
-            ListTile(
-              leading: Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.purple[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.qr_code, color: Colors.purple[600]),
+            subtitle: Text('Show QR code in a dialog'),
+            onTap: () {
+              Navigator.pop(context);
+              _showQRCode();
+            },
+          ),
+          ListTile(
+            leading: Container(
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.indigo[50],
+                borderRadius: BorderRadius.circular(8),
               ),
-              title: Text(
-                'QR Code',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Text('Share as a QR code for quick scanning'),
-              onTap: () {
-                Navigator.pop(context);
-                _showQRCode();
-              },
+              child: Icon(Icons.fullscreen, color: Colors.indigo[600]),
             ),
-            ListTile(
-              leading: Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.share, color: Colors.blue[600]),
-              ),
-              title: Text(
-                'Share as Text',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Text('Share via messaging or social apps'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareAsText();
-              },
+            title: Text(
+              'QR Code (Full Screen)',
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
-            ListTile(
-              leading: Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.contact_page, color: Colors.green[600]),
+            subtitle: Text('Show QR code in full screen'),
+            onTap: () {
+              Navigator.pop(context);
+              _showFullScreenQR();
+            },
+          ),
+          ListTile(
+            leading: Container(
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.blue[50],
+                borderRadius: BorderRadius.circular(8),
               ),
-              title: Text(
-                'vCard File',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Text('Share as a contact file'),
-              onTap: () {
-                Navigator.pop(context);
-                _shareVCard();
-              },
+              child: Icon(Icons.share, color: Colors.blue[600]),
             ),
-          ],
-        ),
+            title: Text(
+              'Share as Text',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text('Share via messaging or social apps'),
+            onTap: () {
+              Navigator.pop(context);
+              _shareAsText();
+            },
+          ),
+          ListTile(
+            leading: Container(
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.green[50],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(Icons.contact_page, color: Colors.green[600]),
+            ),
+            title: Text(
+              'vCard File',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text('Share as a contact file'),
+            onTap: () {
+              Navigator.pop(context);
+              _shareVCard();
+            },
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _showQRCode() {
-    final vCardData = _generateVCard();
-    
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(Icons.qr_code, color: Colors.purple),
-              SizedBox(width: 12),
-              Text('QR Code'),
-            ],
+  final vCardData = _generateVCard();
+  
+  showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.9,
+            maxHeight: MediaQuery.of(context).size.height * 0.8,
           ),
-          content: Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Scan this QR code to get my contact information',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-              SizedBox(height: 20),
+              // Header
               Container(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: Offset(0, 4),
+                  color: Colors.purple.withOpacity(0.1),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(16),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.qr_code, color: Colors.purple, size: 24),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'QR Code',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey[800],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.close, color: Colors.grey[600]),
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(),
                     ),
                   ],
                 ),
-                child: QrImageView(
-                  data: vCardData,
-                  version: QrVersions.auto,
-                  size: 200.0,
-                  backgroundColor: Colors.white,
+              ),
+              
+              // Content
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Scan this QR code to get my contact information',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      SizedBox(height: 20),
+                      
+                      // QR Code Container with proper constraints
+                      Container(
+                        width: double.infinity,
+                        constraints: BoxConstraints(
+                          maxWidth: 250,
+                          maxHeight: 250,
+                        ),
+                        padding: EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 8,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: 1.0,
+                          child: QrImageView(
+                            data: vCardData,
+                            version: QrVersions.auto,
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            errorCorrectionLevel: QrErrorCorrectLevel.M,
+                            padding: EdgeInsets.all(8),
+                          ),
+                        ),
+                      ),
+                      
+                      SizedBox(height: 16),
+                      
+                      // Info container
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              color: Colors.blue[600],
+                              size: 20,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Contains contact information for\n${widget.businessCard.fullName}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      
+                      SizedBox(height: 20),
+                      
+                      // Action buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(context),
+                              style: OutlinedButton.styleFrom(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                side: BorderSide(color: Colors.grey[400]!),
+                              ),
+                              child: Text(
+                                'Close',
+                                style: TextStyle(color: Colors.grey[700]),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                Share.share(
+                                  vCardData,
+                                  subject: '${widget.businessCard.fullName} - Contact Information'
+                                );
+                              },
+                              icon: Icon(Icons.share, size: 16),
+                              label: Text('Share'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.purple,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Close'),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                Share.share(
-                  vCardData,
-                  subject: '${widget.businessCard.fullName} - Contact QR Code'
-                );
-              },
-              icon: Icon(Icons.share, size: 16),
-              label: Text('Share QR'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.purple,
-                foregroundColor: Colors.white,
+        ),
+      );
+    },
+  );
+}
+
+void _showFullScreenQR() {
+  final vCardData = _generateVCard();
+  
+  Navigator.push(
+    context,
+    PageRouteBuilder(
+      opaque: false,
+      barrierColor: Colors.black87,
+      pageBuilder: (context, _, __) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.close, color: Colors.white, size: 28),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Scan QR Code',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(width: 48), // Balance the close button
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
-    );
-  }
+              
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // QR Code
+                      Container(
+                        padding: EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 20,
+                              offset: Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: QrImageView(
+                          data: vCardData,
+                          version: QrVersions.auto,
+                          size: 250,
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        ),
+                      ),
+                      
+                      SizedBox(height: 30),
+                      
+                      // Info
+                      Container(
+                        margin: EdgeInsets.symmetric(horizontal: 40),
+                        padding: EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withOpacity(0.2)),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.qr_code_scanner,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              widget.businessCard.fullName,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Business Card QR Code',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.8),
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Bottom actions
+              Padding(
+                padding: EdgeInsets.all(20),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Share.share(
+                        vCardData,
+                        subject: '${widget.businessCard.fullName} - Contact Information'
+                      );
+                    },
+                    icon: Icon(Icons.share),
+                    label: Text('Share QR Code'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.purple,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 
   void _shareAsText() {
     final shareText = '''
@@ -704,35 +984,142 @@ Shared via Digital Business Card
   }
 
   void _shareVCard() async {
-    final vCardData = _generateVCard();
-    final fileName = '${widget.businessCard.fullName.replaceAll(' ', '_')}_contact.vcf';
+  final vCardData = _generateVCard();
+  final fileName = '${widget.businessCard.fullName.replaceAll(' ', '_').replaceAll(RegExp(r'[^\w\s-]'), '')}_contact.vcf';
+  
+  try {
+    // Create the vCard file
+    await Share.shareXFiles([
+      XFile.fromData(
+        Uint8List.fromList(vCardData.codeUnits),
+        name: fileName,
+        mimeType: 'text/vcard',
+      ),
+    ], 
+    text: 'Contact information for ${widget.businessCard.fullName}',
+    subject: '${widget.businessCard.fullName} - Contact Card'
+    );
     
-    try {
-      await Share.shareXFiles([
-        XFile.fromData(
-          Uint8List.fromList(vCardData.codeUnits),
-          name: fileName,
-          mimeType: 'text/vcard',
+    _showSnackBar('vCard shared successfully!', Colors.green);
+  } catch (e) {
+    print('Error sharing vCard: $e');
+    _showSnackBar('Failed to create vCard: $e', Colors.red);
+    
+    // Fallback: share as text
+    Share.share(
+      vCardData,
+      subject: '${widget.businessCard.fullName} - Contact Information',
+    );
+  }
+}
+void _debugQRData() {
+  final vCardData = _generateVCard();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('QR Code Data Preview'),
+      content: Container(
+        width: double.maxFinite,
+        height: 300,
+        child: SingleChildScrollView(
+          child: SelectableText(
+            vCardData,
+            style: TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
         ),
-      ], text: 'Contact: ${widget.businessCard.fullName}');
-    } catch (e) {
-      _showSnackBar('Failed to create vCard: $e', Colors.red);
-    }
-  }
-
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: vCardData));
+            _showSnackBar('vCard data copied to clipboard', Colors.green);
+          },
+          child: Text('Copy'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
   String _generateVCard() {
-    return '''BEGIN:VCARD
-VERSION:3.0
-FN:${widget.businessCard.fullName}
-ORG:${widget.businessCard.company}
-TITLE:${widget.businessCard.jobTitle}
-TEL:${widget.businessCard.phone}
-EMAIL:${widget.businessCard.email}
-URL:${widget.businessCard.website}
-ADR:;;${widget.businessCard.address};;;;
-NOTE:${widget.businessCard.bio}
-END:VCARD''';
+  // Clean and format the data to ensure proper vCard format
+  final fullName = widget.businessCard.fullName.trim();
+  final company = widget.businessCard.company.trim();
+  final jobTitle = widget.businessCard.jobTitle.trim();
+  final phone = widget.businessCard.phone.trim();
+  final email = widget.businessCard.email.trim();
+  final website = widget.businessCard.website.trim();
+  final address = widget.businessCard.address.trim();
+  final bio = widget.businessCard.bio.trim();
+  
+  // Split name into first and last name for better compatibility
+  List<String> nameParts = fullName.split(' ');
+  String firstName = nameParts.isNotEmpty ? nameParts.first : '';
+  String lastName = nameParts.length > 1 ? nameParts.skip(1).join(' ') : '';
+  
+  // Build vCard with proper escaping
+  StringBuffer vCard = StringBuffer();
+  vCard.writeln('BEGIN:VCARD');
+  vCard.writeln('VERSION:3.0');
+  
+  // Full name
+  if (fullName.isNotEmpty) {
+    vCard.writeln('FN:$fullName');
   }
+  
+  // Structured name (Last;First)
+  if (firstName.isNotEmpty || lastName.isNotEmpty) {
+    vCard.writeln('N:$lastName;$firstName;;;');
+  }
+  
+  // Organization and title
+  if (company.isNotEmpty) {
+    vCard.writeln('ORG:$company');
+  }
+  
+  if (jobTitle.isNotEmpty) {
+    vCard.writeln('TITLE:$jobTitle');
+  }
+  
+  // Phone number
+  if (phone.isNotEmpty) {
+    vCard.writeln('TEL;TYPE=WORK,VOICE:$phone');
+  }
+  
+  // Email
+  if (email.isNotEmpty) {
+    vCard.writeln('EMAIL;TYPE=WORK:$email');
+  }
+  
+  // Website
+  if (website.isNotEmpty) {
+    // Ensure website has proper protocol
+    String formattedWebsite = website;
+    if (!website.startsWith('http://') && !website.startsWith('https://')) {
+      formattedWebsite = 'https://$website';
+    }
+    vCard.writeln('URL:$formattedWebsite');
+  }
+  
+  // Address
+  if (address.isNotEmpty) {
+    vCard.writeln('ADR;TYPE=WORK:;;$address;;;;');
+  }
+  
+  // Note/Bio
+  if (bio.isNotEmpty) {
+    // Escape special characters in bio
+    String escapedBio = bio.replaceAll('\n', '\\n').replaceAll(',', '\\,').replaceAll(';', '\\;');
+    vCard.writeln('NOTE:$escapedBio');
+  }
+  
+  vCard.writeln('END:VCARD');
+  
+  return vCard.toString();
+}
 
   void _showMoreOptions() {
     showModalBottomSheet(
@@ -821,29 +1208,53 @@ END:VCARD''';
     );
   }
 
-  Future<void> _startScan() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const QRScannerScreen()),
-    );
+ Future<void> _startScan() async {
+  final result = await Navigator.push(
+    context,
+    MaterialPageRoute(builder: (context) => const QRScannerScreen()),
+  );
 
-    if (result != null && mounted) {
-      setState(() {
-        scannedData = result;
-      });
-
+  if (result != null && mounted) {
+    if (result is BusinessCard) {
+      // Parsed vCard - show the business card
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => ScannedCardDisplayScreen(
             businessCard: result,
-            sourceQR: scannedData!,
-            scannedData: scannedData!,
+            sourceQR: 'vCard Data',
+            scannedData: 'Parsed from QR code',
           ),
         ),
       );
+    } else if (result is String) {
+      // Raw QR data - try to parse or show as is
+      setState(() {
+        scannedData = result;
+      });
+
+      if (VCardParser.isVCard(result)) {
+        try {
+          final businessCard = VCardParser.parseVCard(result);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ScannedCardDisplayScreen(
+                businessCard: businessCard,
+                sourceQR: result,
+                scannedData: result,
+              ),
+            ),
+          );
+        } catch (e) {
+          _showSnackBar('Error parsing business card: $e', Colors.red);
+        }
+      } else {
+        _showSnackBar('QR code does not contain valid business card data', Colors.orange);
+      }
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {

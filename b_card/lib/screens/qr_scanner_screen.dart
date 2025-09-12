@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
-
+import '../models/business_card.dart';
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({Key? key}) : super(key: key);
 
@@ -123,17 +123,33 @@ class _QRScannerScreenState extends State<QRScannerScreen>
   }
 
   void _onDetect(BarcodeCapture capture) {
-    final List<Barcode> barcodes = capture.barcodes;
-    
-    if (barcodes.isNotEmpty) {
-      final barcode = barcodes.first;
-      if (barcode.rawValue != null) {
-        // Stop the scanner and return the result
-        _stopScanner();
-        Navigator.pop(context, barcode.rawValue!);
+  final List<Barcode> barcodes = capture.barcodes;
+  
+  if (barcodes.isNotEmpty) {
+    final barcode = barcodes.first;
+    if (barcode.rawValue != null) {
+      final scannedData = barcode.rawValue!;
+      
+      // Stop the scanner and return the result
+      _stopScanner();
+      
+      // Check if it's a vCard and parse it
+      if (VCardParser.isVCard(scannedData)) {
+        try {
+          final businessCard = VCardParser.parseVCard(scannedData);
+          Navigator.pop(context, businessCard);
+        } catch (e) {
+          print('Error parsing vCard: $e');
+          // Fallback to raw data
+          Navigator.pop(context, scannedData);
+        }
+      } else {
+        // Return raw data for other formats
+        Navigator.pop(context, scannedData);
       }
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {
